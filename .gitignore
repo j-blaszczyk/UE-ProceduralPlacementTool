@@ -1,0 +1,26 @@
+﻿# Unreal Engine generated files
+
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.sln
+*.suo
+*.user
+*.userprefs
+
+# Build artifacts
+*.obj
+*.pdb
+*.lib
+*.exp
+*.dll
+
+# OS
+.DS_Store
+Thumbs.db
