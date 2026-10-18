@@ -16,5 +16,6 @@ public:
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
+	UPlacementSettings* GetPlacementSettings() const; 
 	
 };

@@ -7,12 +7,12 @@ void UProceduralPlacementSubsystem::Initialize(FSubsystemCollectionBase& Collect
 	Super::Initialize(Collection);
 
 	PlacementSettings = NewObject<UPlacementSettings>(this);
-	
+
 	UE_LOG(
 		LogProceduralPlacement,
 		Display,
 		TEXT("Procedural placement subsystem initialized")
-		)
+	)
 }
 
 void UProceduralPlacementSubsystem::Deinitialize()
@@ -22,5 +22,10 @@ void UProceduralPlacementSubsystem::Deinitialize()
 		LogProceduralPlacement,
 		Display,
 		TEXT("Procedural placement subsystem de-initialized")
-		)
+	)
+}
+
+UPlacementSettings* UProceduralPlacementSubsystem::GetPlacementSettings() const
+{
+	return PlacementSettings;
 }

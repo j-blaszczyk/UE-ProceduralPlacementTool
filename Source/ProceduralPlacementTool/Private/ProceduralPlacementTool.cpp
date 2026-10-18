@@ -1,5 +1,7 @@
 #include "ProceduralPlacementTool.h"
 
+#include "UI/SProceduralPlacementToolWindow.h"
+
 IMPLEMENT_MODULE(FProceduralPlacementTool, ProceduralPlacementTool);
 
 const FName FProceduralPlacementTool::ToolTabName(TEXT("ProceduralPlacementTool"));
@@ -55,8 +57,7 @@ TSharedRef<SDockTab> FProceduralPlacementTool::SpawnProceduralPlacementToolWindo
 	return SNew(SDockTab)
 		.TabRole(ETabRole::NomadTab)
 		[
-			SNew(STextBlock)
-			.Text(FText::FromName(ToolTabName))
+			SNew(SProceduralPlacementToolWindow)
 		];
 }
 
