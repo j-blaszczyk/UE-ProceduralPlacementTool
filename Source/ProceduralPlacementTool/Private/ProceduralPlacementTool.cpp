@@ -1,20 +1,66 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
-
 #include "ProceduralPlacementTool.h"
 
-#define LOCTEXT_NAMESPACE "FProceduralPlacementToolModule"
+IMPLEMENT_MODULE(FProceduralPlacementTool, ProceduralPlacementTool);
 
-void FProceduralPlacementToolModule::StartupModule()
+const FName FProceduralPlacementTool::ToolTabName(TEXT("ProceduralPlacementTool"));
+
+void FProceduralPlacementTool::StartupModule()
 {
-	// This code will execute after your module is loaded into memory; the exact timing is specified in the .uplugin file per-module
+	UToolMenus::RegisterStartupCallback(
+		FSimpleMulticastDelegate::FDelegate::CreateRaw(this,
+		                                               &FProceduralPlacementTool::RegisterMenus));
+
+	FGlobalTabmanager::Get()->RegisterNomadTabSpawner(
+		                        ToolTabName,
+		                        FOnSpawnTab::CreateRaw(
+			                        this, &FProceduralPlacementTool::SpawnProceduralPlacementToolWindow))
+	                        .SetDisplayName(FText::FromString(TEXT("Procedural Placement Tool")))
+	                        .SetMenuType(ETabSpawnerMenuType::Hidden);
 }
 
-void FProceduralPlacementToolModule::ShutdownModule()
+void FProceduralPlacementTool::ShutdownModule()
 {
-	// This function may be called during shutdown to clean up your module.  For modules that support dynamic reloading,
-	// we call this function before unloading the module.
+	FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(ToolTabName);
+	UToolMenus::Get()->UnRegisterStartupCallback(this);
+	UToolMenus::Get()->UnregisterOwner(this);
 }
 
-#undef LOCTEXT_NAMESPACE
-	
-IMPLEMENT_MODULE(FProceduralPlacementToolModule, ProceduralPlacementTool)
+void FProceduralPlacementTool::RegisterMenus()
+{
+	FToolMenuOwnerScoped OwnerScoped(this);
+
+	UToolMenu* Menu = UToolMenus::Get()->ExtendMenu(
+		"LevelEditor.MainMenu.Tools"
+	);
+
+	FToolMenuSection& Section = Menu->FindOrAddSection("Tools");
+
+	Section.AddMenuEntry(
+		"OpenProceduralPlacementTool",
+		FText::FromString(TEXT("Procedural Placement Tool")),
+		FText::FromString(TEXT("Open Procedural Placement Tool")),
+		FSlateIcon(),
+		FUIAction(
+			FExecuteAction::CreateRaw(
+				this,
+				&FProceduralPlacementTool::OpenProceduralPlacementToolWindow
+			)
+		)
+	);
+}
+
+TSharedRef<SDockTab> FProceduralPlacementTool::SpawnProceduralPlacementToolWindow(
+	const FSpawnTabArgs& SpawnTabArgs)
+{
+	return SNew(SDockTab)
+		.TabRole(ETabRole::NomadTab)
+		[
+			SNew(STextBlock)
+			.Text(FText::FromName(ToolTabName))
+		];
+}
+
+void FProceduralPlacementTool::OpenProceduralPlacementToolWindow()
+{
+	FGlobalTabmanager::Get()->TryInvokeTab(ToolTabName);
+}

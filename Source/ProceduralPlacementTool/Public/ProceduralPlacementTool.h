@@ -4,11 +4,17 @@
 
 #include "Modules/ModuleManager.h"
 
-class FProceduralPlacementToolModule : public IModuleInterface
+class FProceduralPlacementTool : public IModuleInterface
 {
 public:
-
-	/** IModuleInterface implementation */
+	
 	virtual void StartupModule() override;
 	virtual void ShutdownModule() override;
+
+private:
+	void RegisterMenus();
+	TSharedRef<SDockTab> SpawnProceduralPlacementToolWindow(
+		const FSpawnTabArgs& SpawnTabArgs);
+	void OpenProceduralPlacementToolWindow();
+	static const FName ToolTabName;
 };
