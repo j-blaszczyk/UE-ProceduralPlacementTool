@@ -1,9 +1,13 @@
 ﻿#include "Core/ProceduralPlacementSubsystem.h"
 #include "LogProceduralPlacement.h"
+#include "Settings/PlacementSettings.h"
 
 void UProceduralPlacementSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
+
+	PlacementSettings = NewObject<UPlacementSettings>(this);
+	
 	UE_LOG(
 		LogProceduralPlacement,
 		Display,

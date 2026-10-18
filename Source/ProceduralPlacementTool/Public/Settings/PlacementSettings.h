@@ -1,0 +1,27 @@
+﻿#pragma once
+
+#include "CoreMinimal.h"
+#include "UObject/Object.h"
+#include "PlacementSettings.generated.h"
+
+UCLASS()
+class PROCEDURALPLACEMENTTOOL_API UPlacementSettings : public UObject
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Placement")
+	TObjectPtr<UStaticMesh> Mesh = nullptr;
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Placement", meta=(ClampMin = "1"))
+	int32 MeshCount = 10;
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Randomization")
+	FVector2D ScaleRange = FVector2D(0.8, 1.2f);
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Randomization")
+	bool bRandomizeRotation = true;
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Randomization")
+	int32 RandomizationSeed = 123;
+};

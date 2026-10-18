@@ -4,10 +4,17 @@
 #include "Subsystems/UnrealEditorSubsystem.h"
 #include "ProceduralPlacementSubsystem.generated.h"
 
+class UPlacementSettings;
+
 UCLASS()
 class PROCEDURALPLACEMENTTOOL_API UProceduralPlacementSubsystem : public UUnrealEditorSubsystem
 {
 	GENERATED_BODY()
+public:
+	UPROPERTY()
+	TObjectPtr<UPlacementSettings> PlacementSettings;
+public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
+	
 };
