@@ -45,5 +45,6 @@ void SProceduralPlacementToolWindow::Construct(const FArguments& InArgs)
 
 FReply SProceduralPlacementToolWindow::OnPlaceMeshesClicked()
 {
+	GEditor->GetEditorSubsystem<UProceduralPlacementSubsystem>()->PlaceMeshes();
 	return FReply::Handled();
 }

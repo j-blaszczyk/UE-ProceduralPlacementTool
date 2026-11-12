@@ -29,3 +29,8 @@ UPlacementSettings* UProceduralPlacementSubsystem::GetPlacementSettings() const
 {
 	return PlacementSettings;
 }
+
+void UProceduralPlacementSubsystem::PlaceMeshes()
+{
+	
+}
