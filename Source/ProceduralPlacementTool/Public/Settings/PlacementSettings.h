@@ -11,6 +11,9 @@ class PROCEDURALPLACEMENTTOOL_API UPlacementSettings : public UObject
 
 public:
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Placement")
+	TSoftObjectPtr<AVolume> PlacementVolume = nullptr;
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Placement")
 	TObjectPtr<UStaticMesh> Mesh = nullptr;
 
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Placement", meta=(ClampMin = "1"))
