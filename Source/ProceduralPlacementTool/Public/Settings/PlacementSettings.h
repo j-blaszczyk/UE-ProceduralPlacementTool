@@ -14,7 +14,7 @@ public:
 	TSoftObjectPtr<AVolume> PlacementVolume = nullptr;
 	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Placement")
-	TObjectPtr<UStaticMesh> Mesh = nullptr;
+	TSubclassOf<AActor> MeshToSpawn = nullptr;
 
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Placement", meta=(ClampMin = "1"))
 	int32 MeshCount = 10;
