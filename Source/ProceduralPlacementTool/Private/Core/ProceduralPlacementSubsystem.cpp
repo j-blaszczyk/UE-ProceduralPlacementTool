@@ -32,20 +32,48 @@ UPlacementSettings* UProceduralPlacementSubsystem::GetPlacementSettings() const
 
 void UProceduralPlacementSubsystem::PlaceMeshes()
 {
+	UPlacementSettings* CurrentPlacementSettings = GetPlacementSettings();
+	if (!CurrentPlacementSettings)
+	{
+		UE_LOG(LogProceduralPlacement, Error, TEXT("Placement settings is not initialized"));
+		return;
+	}
+
+	if (!CurrentPlacementSettings->MeshToSpawn)
+	{
+		UE_LOG(LogProceduralPlacement, Warning, TEXT("Mesh to spawn is not set"));
+		return;
+	}
+	if (!CurrentPlacementSettings->PlacementVolume)
+	{
+		UE_LOG(LogProceduralPlacement, Warning, TEXT("Placement volume is not set"));
+		return;
+	}
+
 	UWorld* World = GEditor->GetEditorWorldContext().World();
 
+	if (!World)
+	{
+		UE_LOG(LogProceduralPlacement, Error, TEXT("There is no world in editor world context"));
+		return;
+	}
+
 	FRandomStream RandomStream{PlacementSettings->RandomizationSeed};
+
 	for (int i = 0; i < PlacementSettings->MeshCount; i++)
 	{
-		FVector RandomLocation = GetRandomLocationFromVolume(RandomStream,
-		                                                     GetPlacementSettings()->PlacementVolume.Get());
+		FVector RandomLocation = GetRandomLocationOnVolumeTop(RandomStream,
+		                                                      CurrentPlacementSettings->PlacementVolume.Get());
 
 		FHitResult HitResult;
+		FVector LineTraceEndLocation = RandomLocation + (FVector::DownVector *
+			CurrentPlacementSettings
+			->PlacementVolume.Get()
+			->GetBounds().BoxExtent.Z * 2.0);
+
 		bool bDidHit = World->LineTraceSingleByChannel(HitResult,
 		                                               RandomLocation,
-		                                               RandomLocation + (FVector::DownVector *
-			                                               GetPlacementSettings()->
-			                                               PlacementVolume.Get()->GetBounds().BoxExtent.Z * 2.0),
+		                                               LineTraceEndLocation,
 		                                               ECC_Visibility);
 
 		if (!bDidHit) continue;
@@ -53,14 +81,14 @@ void UProceduralPlacementSubsystem::PlaceMeshes()
 		FVector HitLocation = HitResult.Location;
 		FRotator HitNormalRotation = FRotationMatrix::MakeFromZ(HitResult.ImpactNormal).Rotator();
 		World->SpawnActor(
-			GetPlacementSettings()->MeshToSpawn,
+			CurrentPlacementSettings->MeshToSpawn,
 			&HitLocation,
 			&HitNormalRotation,
 			FActorSpawnParameters());
 	}
 }
 
-FVector UProceduralPlacementSubsystem::GetRandomLocationFromVolume(FRandomStream& RandomStream, AVolume* Volume)
+FVector UProceduralPlacementSubsystem::GetRandomLocationOnVolumeTop(FRandomStream& RandomStream, AVolume* Volume)
 {
 	if (!Volume)
 	{
@@ -68,8 +96,12 @@ FVector UProceduralPlacementSubsystem::GetRandomLocationFromVolume(FRandomStream
 	}
 
 	const FBox LocalBox = Volume->CalculateComponentsBoundingBoxInLocalSpace(true);
-	const FVector LocalPoint = RandomStream.RandPointInBox(LocalBox);
 
+	const FVector LocalPoint = FVector{
+		RandomStream.FRandRange(LocalBox.Min.X, LocalBox.Max.X),
+		RandomStream.FRandRange(LocalBox.Min.Y, LocalBox.Max.Y),
+		LocalBox.Max.Z
+	};
 
 	return Volume->GetTransform().TransformPosition(LocalPoint);
 }

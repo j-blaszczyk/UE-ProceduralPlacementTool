@@ -18,5 +18,5 @@ public:
 	virtual void Deinitialize() override;
 	UPlacementSettings* GetPlacementSettings() const;
 	void PlaceMeshes();
-	static FVector GetRandomLocationFromVolume(FRandomStream& RandomStream, AVolume* Volume);
+	static FVector GetRandomLocationOnVolumeTop(FRandomStream& RandomStream, AVolume* Volume);
 };
