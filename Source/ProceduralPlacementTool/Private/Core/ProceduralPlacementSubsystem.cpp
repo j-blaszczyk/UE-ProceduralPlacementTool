@@ -60,8 +60,14 @@ void UProceduralPlacementSubsystem::PlaceMeshes()
 	}
 
 	FRandomStream RandomStream{PlacementSettings->RandomizationSeed};
-	FCollisionQueryParams CollisionQueryParams = FCollisionQueryParams();
+	FCollisionQueryParams CollisionQueryParams{};
 	CollisionQueryParams.AddIgnoredActor(CurrentPlacementSettings->PlacementVolume.Get());
+	FScopedSlowTask SlowTask{
+		static_cast<float>(CurrentPlacementSettings->MeshCount),
+		FText::FromString(TEXT("Placing meshes..."))};
+
+	SlowTask.MakeDialog(true);
+	
 	const FScopedTransaction Transaction{FText::FromString("Procedural Placement: Place Mesh"), !GIsTransacting};
 	World->Modify();
 
@@ -69,6 +75,16 @@ void UProceduralPlacementSubsystem::PlaceMeshes()
 	
 	for (int i = 0; i < PlacementSettings->MeshCount; i++)
 	{
+		SlowTask.EnterProgressFrame(1.0,
+			FText::Format(FText::FromString(TEXT("Placing mesh {0}/{1}")),
+			i+1,
+			PlacementSettings->MeshCount));
+
+		if (SlowTask.ShouldCancel())
+		{
+			break;
+		}
+		
 		FVector RandomLocation = GetRandomLocationOnVolumeTop(RandomStream,
 		                                                      CurrentPlacementSettings->PlacementVolume.Get());
 
@@ -103,7 +119,7 @@ void UProceduralPlacementSubsystem::PlaceMeshes()
 			CurrentPlacementSettings->MeshToSpawn,
 			&HitLocation,
 			&HitNormalRotation,
-			FActorSpawnParameters());
+			FActorSpawnParameters{});
 
 		if (!SpawnedActor)
 		{
