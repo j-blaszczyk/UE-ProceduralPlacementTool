@@ -72,6 +72,15 @@ void UProceduralPlacementSubsystem::PlaceMeshes()
 		FVector RandomLocation = GetRandomLocationOnVolumeTop(RandomStream,
 		                                                      CurrentPlacementSettings->PlacementVolume.Get());
 
+		// Always calculated to make sure that placement stays
+		// the same while properties of rotation/scale randomization change
+		
+		float PotentialRandomScale = RandomStream
+		.FRandRange(CurrentPlacementSettings->ScaleRange.X,CurrentPlacementSettings->ScaleRange.Y);
+
+		float PotentialRandomYaw = RandomStream
+		.FRandRange(0.0f,360.0f);
+		
 		FHitResult HitResult;
 		FVector LineTraceEndLocation = RandomLocation + (FVector::DownVector *
 			CurrentPlacementSettings
@@ -90,13 +99,30 @@ void UProceduralPlacementSubsystem::PlaceMeshes()
 		FVector HitLocation = HitResult.Location;
 		FRotator HitNormalRotation = FRotationMatrix::MakeFromZ(HitResult.ImpactNormal).Rotator();
 		
-		AActor* spawnedActor = World->SpawnActor(
+		AActor* SpawnedActor = World->SpawnActor(
 			CurrentPlacementSettings->MeshToSpawn,
 			&HitLocation,
 			&HitNormalRotation,
 			FActorSpawnParameters());
+
+		if (!SpawnedActor)
+		{
+			UE_LOG(LogProceduralPlacement, Warning, TEXT("Mesh with index: %d could not be spawned"), i);
+			continue;
+		}
 		
-		CollisionQueryParams.AddIgnoredActor(spawnedActor);
+		if (CurrentPlacementSettings->bRandomizeScale)
+		{
+			SpawnedActor->SetActorRelativeScale3D(FVector(PotentialRandomScale));
+		}
+
+		if (CurrentPlacementSettings->bRandomizeYaw)
+		{
+			FRotator RandomizedYawRotator = FRotator(0,PotentialRandomYaw, 0);
+			SpawnedActor->AddActorLocalRotation(RandomizedYawRotator);
+		}
+		
+		CollisionQueryParams.AddIgnoredActor(SpawnedActor);
 	}
 }
 
