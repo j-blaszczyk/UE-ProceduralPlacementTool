@@ -16,6 +16,7 @@ public:
 
 	void Construct(const FArguments& InArgs);
 	FReply OnPlaceMeshesClicked();
+	FReply OnRandomizeSeedClicked();
 
 private:
 	TObjectPtr<UPlacementSettings> PlacementSettings;

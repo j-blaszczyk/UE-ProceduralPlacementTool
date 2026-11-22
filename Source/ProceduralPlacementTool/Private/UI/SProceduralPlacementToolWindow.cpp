@@ -36,9 +36,17 @@ void SProceduralPlacementToolWindow::Construct(const FArguments& InArgs)
 		[
 			SNew(SButton)
 			.ButtonStyle(FAppStyle::Get(), "Button")
-
+			.Text(FText::FromString(TEXT("Randomize Seed")))
+			.OnClicked_UObject(this, &SProceduralPlacementToolWindow::OnRandomizeSeedClicked)
+		]
+		+ SVerticalBox::Slot()
+		.Padding(5.0f)
+		.AutoHeight()
+		[
+			SNew(SButton)
+			.ButtonStyle(FAppStyle::Get(), "Button")
 			.Text(FText::FromString(TEXT("Place meshes")))
-			.OnClicked_Raw(this, &SProceduralPlacementToolWindow::OnPlaceMeshesClicked)
+			.OnClicked_UObject(this, &SProceduralPlacementToolWindow::OnPlaceMeshesClicked)
 		]
 	];
 }
@@ -46,5 +54,11 @@ void SProceduralPlacementToolWindow::Construct(const FArguments& InArgs)
 FReply SProceduralPlacementToolWindow::OnPlaceMeshesClicked()
 {
 	GEditor->GetEditorSubsystem<UProceduralPlacementSubsystem>()->PlaceMeshes();
+	return FReply::Handled();
+}
+
+FReply SProceduralPlacementToolWindow::OnRandomizeSeedClicked()
+{
+	PlacementSettings->RandomizationSeed = FMath::Rand();
 	return FReply::Handled();
 }
