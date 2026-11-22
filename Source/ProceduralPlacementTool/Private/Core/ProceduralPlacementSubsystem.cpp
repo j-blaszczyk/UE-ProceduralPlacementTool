@@ -44,6 +44,7 @@ void UProceduralPlacementSubsystem::PlaceMeshes()
 		UE_LOG(LogProceduralPlacement, Warning, TEXT("Mesh to spawn is not set"));
 		return;
 	}
+	
 	if (!CurrentPlacementSettings->PlacementVolume)
 	{
 		UE_LOG(LogProceduralPlacement, Warning, TEXT("Placement volume is not set"));
@@ -59,7 +60,13 @@ void UProceduralPlacementSubsystem::PlaceMeshes()
 	}
 
 	FRandomStream RandomStream{PlacementSettings->RandomizationSeed};
+	FCollisionQueryParams CollisionQueryParams = FCollisionQueryParams();
+	CollisionQueryParams.AddIgnoredActor(CurrentPlacementSettings->PlacementVolume.Get());
+	const FScopedTransaction Transaction{FText::FromString("Procedural Placement: Place Mesh"), !GIsTransacting};
+	World->Modify();
 
+	float MinSlopeDot = FMath::Cos(FMath::DegreesToRadians(CurrentPlacementSettings->MaxSlopeAngleDegree));
+	
 	for (int i = 0; i < PlacementSettings->MeshCount; i++)
 	{
 		FVector RandomLocation = GetRandomLocationOnVolumeTop(RandomStream,
@@ -74,17 +81,22 @@ void UProceduralPlacementSubsystem::PlaceMeshes()
 		bool bDidHit = World->LineTraceSingleByChannel(HitResult,
 		                                               RandomLocation,
 		                                               LineTraceEndLocation,
-		                                               ECC_Visibility);
+		                                               ECC_Visibility,
+		                                               CollisionQueryParams);
 
 		if (!bDidHit) continue;
-
+		if (FVector::DotProduct(HitResult.ImpactNormal,FVector::UpVector) < MinSlopeDot) continue;
+			
 		FVector HitLocation = HitResult.Location;
 		FRotator HitNormalRotation = FRotationMatrix::MakeFromZ(HitResult.ImpactNormal).Rotator();
-		World->SpawnActor(
+		
+		AActor* spawnedActor = World->SpawnActor(
 			CurrentPlacementSettings->MeshToSpawn,
 			&HitLocation,
 			&HitNormalRotation,
 			FActorSpawnParameters());
+		
+		CollisionQueryParams.AddIgnoredActor(spawnedActor);
 	}
 }
 

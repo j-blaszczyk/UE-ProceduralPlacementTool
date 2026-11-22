@@ -16,6 +16,9 @@ public:
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Placement")
 	TSubclassOf<AActor> MeshToSpawn = nullptr;
 
+	UPROPERTY(BlueprintReadWrite,EditAnywhere, Category="Placement",meta=(UIMin=0.0,UIMax=90.0,ClampMin=0.0,ClampMax=90.0))
+	float MaxSlopeAngleDegree = 45.0;
+
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Placement", meta=(ClampMin = "1"))
 	int32 MeshCount = 10;
 
