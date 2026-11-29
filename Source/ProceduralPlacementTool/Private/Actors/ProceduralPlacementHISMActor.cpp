@@ -30,13 +30,13 @@ UHierarchicalInstancedStaticMeshComponent* AProceduralPlacementHISMActor::GetOrC
 		this,
 		*FString::Printf(TEXT("HISM_%s"),*StaticMesh->GetName()));
 
-	AddInstanceComponent(createdHISM);
-	
-	createdHISM->RegisterComponent();
+
 	createdHISM->SetMobility(EComponentMobility::Type::Static);
 	createdHISM->SetFlags(RF_Transactional);
-	createdHISM->SetupAttachment(RootComponent);
 	createdHISM->SetStaticMesh(StaticMesh);
+	createdHISM->RegisterComponent();
+	createdHISM->AttachToComponent(GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+	AddInstanceComponent(createdHISM);
 	HISMComponents.Add(createdHISM);
 	return createdHISM;  
 }

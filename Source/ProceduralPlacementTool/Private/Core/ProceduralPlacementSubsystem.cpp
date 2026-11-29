@@ -16,6 +16,8 @@ void UProceduralPlacementSubsystem::Initialize(FSubsystemCollectionBase& Collect
 		Display,
 		TEXT("Procedural placement subsystem initialized")
 	);
+
+	FWorldDelegates::OnPreWorldFinishDestroy.AddUObject(this, &UProceduralPlacementSubsystem::ClearLevelReferences);
 }
 
 void UProceduralPlacementSubsystem::Deinitialize()
@@ -26,6 +28,8 @@ void UProceduralPlacementSubsystem::Deinitialize()
 		Display,
 		TEXT("Procedural placement subsystem de-initialized")
 	);
+
+	FWorldDelegates::OnPreWorldFinishDestroy.RemoveAll(this);
 }
 
 UPlacementSettings* UProceduralPlacementSubsystem::GetPlacementSettings() const
@@ -140,7 +144,7 @@ void UProceduralPlacementSubsystem::PlaceMeshes()
 			SpawnTransform.SetRotation(HitNormalRotation.Add(0, PotentialRandomYaw, 0).Quaternion());
 		}
 		HISMComponent->Modify();
-	
+
 		HISMComponent->AddInstance(SpawnTransform);
 	}
 	ProceduralPlacementHISMActor->MarkPackageDirty();
@@ -162,6 +166,11 @@ FVector UProceduralPlacementSubsystem::GetRandomLocationOnVolumeTop(FRandomStrea
 	};
 
 	return Volume->GetTransform().TransformPosition(LocalPoint);
+}
+
+void UProceduralPlacementSubsystem::ClearLevelReferences(UWorld* World)
+{
+	ProceduralPlacementHISMActor = nullptr;
 }
 
 AProceduralPlacementHISMActor* UProceduralPlacementSubsystem::GetOrCreateProceduralPlacementActor()

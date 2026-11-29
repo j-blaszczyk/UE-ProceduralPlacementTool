@@ -22,4 +22,5 @@ public:
 	AProceduralPlacementHISMActor* GetOrCreateProceduralPlacementActor();
 	void PlaceMeshes();
 	static FVector GetRandomLocationOnVolumeTop(FRandomStream& RandomStream, AVolume* Volume);
+	void ClearLevelReferences(UWorld* World);
 };
