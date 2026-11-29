@@ -1,5 +1,8 @@
 ﻿#include "Core/ProceduralPlacementSubsystem.h"
 #include "LogProceduralPlacement.h"
+#include "Actors/ProceduralPlacementHISMActor.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "Settings/PlacementSettings.h"
 
 void UProceduralPlacementSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -44,7 +47,7 @@ void UProceduralPlacementSubsystem::PlaceMeshes()
 		UE_LOG(LogProceduralPlacement, Warning, TEXT("Mesh to spawn is not set"));
 		return;
 	}
-	
+
 	if (!CurrentPlacementSettings->PlacementVolume)
 	{
 		UE_LOG(LogProceduralPlacement, Warning, TEXT("Placement volume is not set"));
@@ -58,45 +61,55 @@ void UProceduralPlacementSubsystem::PlaceMeshes()
 		UE_LOG(LogProceduralPlacement, Error, TEXT("There is no world in editor world context"));
 		return;
 	}
+	if (ProceduralPlacementHISMActor == nullptr)
+	{
+		ProceduralPlacementHISMActor = GetOrCreateProceduralPlacementActor();
+	}
 
+	UHierarchicalInstancedStaticMeshComponent* HISMComponent = ProceduralPlacementHISMActor->GetOrCreateHISM(
+		PlacementSettings->MeshToSpawn);
 	FRandomStream RandomStream{PlacementSettings->RandomizationSeed};
 	FCollisionQueryParams CollisionQueryParams{};
 	CollisionQueryParams.AddIgnoredActor(CurrentPlacementSettings->PlacementVolume.Get());
+	CollisionQueryParams.AddIgnoredActor(ProceduralPlacementHISMActor);
+
 	FScopedSlowTask SlowTask{
 		static_cast<float>(CurrentPlacementSettings->MeshCount),
-		FText::FromString(TEXT("Placing meshes..."))};
+		FText::FromString(TEXT("Placing meshes..."))
+	};
 
 	SlowTask.MakeDialog(true);
-	
+
 	const FScopedTransaction Transaction{FText::FromString("Procedural Placement: Place Mesh"), !GIsTransacting};
 	World->Modify();
+	ProceduralPlacementHISMActor->Modify();
 
 	float MinSlopeDot = FMath::Cos(FMath::DegreesToRadians(CurrentPlacementSettings->MaxSlopeAngleDegree));
-	
+
 	for (int i = 0; i < PlacementSettings->MeshCount; i++)
 	{
 		SlowTask.EnterProgressFrame(1.0,
-			FText::Format(FText::FromString(TEXT("Placing mesh {0}/{1}")),
-			i+1,
-			PlacementSettings->MeshCount));
+		                            FText::Format(FText::FromString(TEXT("Placing mesh {0}/{1}")),
+		                                          i + 1,
+		                                          PlacementSettings->MeshCount));
 
 		if (SlowTask.ShouldCancel())
 		{
 			break;
 		}
-		
+
 		FVector RandomLocation = GetRandomLocationOnVolumeTop(RandomStream,
 		                                                      CurrentPlacementSettings->PlacementVolume.Get());
 
 		// Always calculated to make sure that placement stays
 		// the same while properties of rotation/scale randomization change
-		
+
 		float PotentialRandomScale = RandomStream
-		.FRandRange(CurrentPlacementSettings->ScaleRange.X,CurrentPlacementSettings->ScaleRange.Y);
+			.FRandRange(CurrentPlacementSettings->ScaleRange.X, CurrentPlacementSettings->ScaleRange.Y);
 
 		float PotentialRandomYaw = RandomStream
-		.FRandRange(0.0f,360.0f);
-		
+			.FRandRange(0.0f, 360.0f);
+
 		FHitResult HitResult;
 		FVector LineTraceEndLocation = RandomLocation + (FVector::DownVector *
 			CurrentPlacementSettings
@@ -110,36 +123,27 @@ void UProceduralPlacementSubsystem::PlaceMeshes()
 		                                               CollisionQueryParams);
 
 		if (!bDidHit) continue;
-		if (FVector::DotProduct(HitResult.ImpactNormal,FVector::UpVector) < MinSlopeDot) continue;
-			
+		if (FVector::DotProduct(HitResult.ImpactNormal, FVector::UpVector) < MinSlopeDot) continue;
+
 		FVector HitLocation = HitResult.Location;
 		FRotator HitNormalRotation = FRotationMatrix::MakeFromZ(HitResult.ImpactNormal).Rotator();
-		
-		AActor* SpawnedActor = World->SpawnActor(
-			CurrentPlacementSettings->MeshToSpawn,
-			&HitLocation,
-			&HitNormalRotation,
-			FActorSpawnParameters{});
 
-		if (!SpawnedActor)
-		{
-			UE_LOG(LogProceduralPlacement, Warning, TEXT("Mesh with index: %d could not be spawned"), i);
-			continue;
-		}
-		
+		FTransform SpawnTransform{HitNormalRotation, HitLocation};
+
 		if (CurrentPlacementSettings->bRandomizeScale)
 		{
-			SpawnedActor->SetActorRelativeScale3D(FVector(PotentialRandomScale));
+			SpawnTransform.SetScale3D(FVector(PotentialRandomScale));
 		}
 
 		if (CurrentPlacementSettings->bRandomizeYaw)
 		{
-			FRotator RandomizedYawRotator = FRotator(0,PotentialRandomYaw, 0);
-			SpawnedActor->AddActorLocalRotation(RandomizedYawRotator);
+			SpawnTransform.SetRotation(HitNormalRotation.Add(0, PotentialRandomYaw, 0).Quaternion());
 		}
-		
-		CollisionQueryParams.AddIgnoredActor(SpawnedActor);
+		HISMComponent->Modify();
+	
+		HISMComponent->AddInstance(SpawnTransform);
 	}
+	ProceduralPlacementHISMActor->MarkPackageDirty();
 }
 
 FVector UProceduralPlacementSubsystem::GetRandomLocationOnVolumeTop(FRandomStream& RandomStream, AVolume* Volume)
@@ -158,4 +162,16 @@ FVector UProceduralPlacementSubsystem::GetRandomLocationOnVolumeTop(FRandomStrea
 	};
 
 	return Volume->GetTransform().TransformPosition(LocalPoint);
+}
+
+AProceduralPlacementHISMActor* UProceduralPlacementSubsystem::GetOrCreateProceduralPlacementActor()
+{
+	if (AProceduralPlacementHISMActor* FoundActor = Cast<AProceduralPlacementHISMActor>(
+		UGameplayStatics::GetActorOfClass(GetEditorWorld(), AProceduralPlacementHISMActor::StaticClass())))
+	{
+		return FoundActor;
+	}
+
+	return Cast<AProceduralPlacementHISMActor>(
+		GetEditorWorld()->SpawnActor(AProceduralPlacementHISMActor::StaticClass()));
 }
