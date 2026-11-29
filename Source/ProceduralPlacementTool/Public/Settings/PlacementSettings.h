@@ -14,7 +14,7 @@ public:
 	TSoftObjectPtr<AVolume> PlacementVolume = nullptr;
 
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Placement")
-	TSubclassOf<AActor> MeshToSpawn = nullptr;
+	TObjectPtr<UStaticMesh> MeshToSpawn = nullptr;
 
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Placement",
 		meta=(UIMin=0.0, UIMax=90.0, ClampMin=0.0, ClampMax=90.0))
