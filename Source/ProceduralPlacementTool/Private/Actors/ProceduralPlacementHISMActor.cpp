@@ -5,7 +5,10 @@
 
 AProceduralPlacementHISMActor::AProceduralPlacementHISMActor()
 {
-	PrimaryActorTick.bCanEverTick = true;
+	USceneComponent* ActorRoot = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	SetRootComponent(ActorRoot);
+	
+	PrimaryActorTick.bCanEverTick = false;
 }
 
 void AProceduralPlacementHISMActor::BeginPlay()
